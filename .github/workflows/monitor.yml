@@ -1,0 +1,51 @@
+name: Monitor Web App (every 2h)
+
+on:
+  schedule:
+    - cron: "0 */2 * * *"   # every 2 hours (UTC)
+  workflow_dispatch: {}      # allow manual run from Actions tab
+
+jobs:
+  run-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      USERNAME: ${{ secrets.APP_USERNAME }}
+      PASSWORD: ${{ secrets.APP_PASSWORD }}
+      ASSERT_SELECTOR: ${{ vars.ASSERT_SELECTOR }}
+      FINISH_BUTTON_TEXT: ${{ vars.FINISH_BUTTON_TEXT }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      NODE_OPTIONS: "--no-deprecation"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install deps
+        run: npm ci || npm i
+
+      - name: Install Playwright (Chromium)
+        run: npx playwright install --with-deps chromium
+
+      - name: Create artifacts dir
+        run: mkdir -p artifacts
+
+      - name: Run monitor
+        run: npm run check
+
+      - name: Upload artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitor-artifacts-${{ github.run_number }}
+          path: |
+            artifacts/failure.png
+            artifacts/page.html
+            artifacts/network.har
+            artifacts/trace.zip
+          if-no-files-found: warn
