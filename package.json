@@ -1,0 +1,11 @@
+{
+  "name": "bhis-blog-monitor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node monitor/check.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
+}
